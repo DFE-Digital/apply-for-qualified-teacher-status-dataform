@@ -718,9 +718,29 @@ dfeAnalyticsDataform({
                     description: "",
                 },
                 {
+                    keyName: "other_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for proof of recognition as a teacher (other) at country level",
+                },
+                {
+                    keyName: "sanction_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for sanctions at country level",
+                },
+                {
+                    keyName: "status_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for teaching statuses at country level",
+                },
+                {
                     keyName: "subject_limited",
                     dataType: "boolean",
                     description: "",
+                },
+                {
+                    keyName: "teaching_qualification_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for the teaching qualification at country level",
                 },
                 {
                     keyName: "teaching_authority_address",
@@ -1612,6 +1632,11 @@ dfeAnalyticsDataform({
                     description: "",
                 },
                 {
+                    keyName: "other_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for proof of recognition as a teacher (other) at region level",
+                },
+                {
                     keyName: "requires_preliminary_check",
                     dataType: "boolean",
                     description: "",
@@ -1629,9 +1654,19 @@ dfeAnalyticsDataform({
                     description: "",
                 },
                 {
+                    keyName: "sanction_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for sanctions at region level",
+                },
+                {
                     keyName: "status_check",
                     dataType: "string",
                     description: "",
+                },
+                {
+                    keyName: "status_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for teaching statuses at region level",
                 },
                 {
                     keyName: "teaching_authority_certificate",
@@ -1674,6 +1709,11 @@ dfeAnalyticsDataform({
                     dataType: "string",
                     description: "",
                     pastKeyNames: ['teaching_authority_website']
+                },
+                {
+                    keyName: "teaching_qualification_information",
+                    dataType: "string",
+                    description: "Additional guidance shown for the teaching qualification at region level",
                 },
                 {
                     keyName: "written_statement_optional",
