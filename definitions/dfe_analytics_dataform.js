@@ -1746,7 +1746,6 @@ dfeAnalyticsDataform({
         },
         {
             entityTableName: "selected_failure_reasons",
-            hasTimestamps: false,
             description: "The selected failure reasons by assessor either during prioritisation work history check or during specific assessment sections",
             keys: [
                 {
@@ -1774,6 +1773,7 @@ dfeAnalyticsDataform({
         },
         {
             entityTableName: "selected_failure_reasons_work_histories",
+            hasTimestamps: false,
             description: "The selected failure reasons and work histories join table for when unrecognised_references is selected as a failure reason key",
             keys: [
                 {
