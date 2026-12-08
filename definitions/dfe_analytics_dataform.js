@@ -358,6 +358,8 @@ dfeAnalyticsDataform({
                 {
                     keyName: "statuses",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "Status or statuses an application is in",
                 },
                 {
@@ -368,6 +370,8 @@ dfeAnalyticsDataform({
                 {
                     keyName: "subjects",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: " Pseudonymised data ",
                 },
                 {
@@ -501,11 +505,15 @@ dfeAnalyticsDataform({
                 {
                     keyName: "checks",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "Checks conducted during assessment",
                 },
                 {
                     keyName: "failure_reasons",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "If false, applicant did not fail. If true, reason for applicant failure",
                 },
                 {
@@ -593,6 +601,8 @@ dfeAnalyticsDataform({
                 {
                     keyName: "subjects",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "",
                 },
                 {
@@ -1374,11 +1384,15 @@ dfeAnalyticsDataform({
                 {
                     keyName: "checks",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "Array of checks conducted during prioritisation role and setting check",
                 },
                 {
                     keyName: "failure_reasons",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "Array of potential failure reasons while conducting prioritisation role and setting checks",
                 },
                 {
@@ -1676,6 +1690,8 @@ dfeAnalyticsDataform({
                 {
                     keyName: "teaching_authority_emails",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "",
                 },
                 {
@@ -1707,6 +1723,8 @@ dfeAnalyticsDataform({
                 {
                     keyName: "teaching_authority_websites",
                     dataType: "string",
+                    isArray: true,
+                    arraySource: "json",
                     description: "",
                     pastKeyNames: ['teaching_authority_website']
                 },
