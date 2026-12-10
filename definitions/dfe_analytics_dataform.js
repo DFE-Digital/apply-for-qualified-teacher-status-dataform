@@ -20,7 +20,7 @@ dfeAnalyticsDataform({
         defaultPrimaryKeyField: "id"
     },
     enabledAirbyteLegacyMerge: true,
-    airbyteLegacyMergeCutoff: "2026-11-02",
+    airbyteLegacyMergeCutoff: "2026-09-28T17:00:00Z",
     airbyteHeartbeat: {
         datasetName: "afqts_airbyte_production",
         freshnessHours: 12,
