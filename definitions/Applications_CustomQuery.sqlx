@@ -42,7 +42,7 @@ config {
 /* This table needs to be removed - once AfQTS team confirm they've migrated Data Studio dashboards to afqts_form_details. Last updated 1st Sept 2026 */
 SELECT
   applications.*,
-  assessment_sections.failure_reasons,
+  NULLIF(ARRAY_TO_STRING(assessment_sections.failure_reasons, ','), '') AS failure_reasons,
   assessment_sections.key AS failure_key,
 FROM (
   SELECT
@@ -72,7 +72,7 @@ FROM (
       date_of_birth,
       trs_match,
       family_name,
-      country_code),
+      country_code) REPLACE (NULLIF(ARRAY_TO_STRING(application_forms.statuses, ','), '') AS statuses),
     assessments.id AS assessment_id,
     professional_standing.expired_at AS ps_expired_at,
     application_forms.id AS id,
@@ -101,7 +101,7 @@ FROM (
     AS assessment_age_range,
     assessments.id AS assessment_latest_id,
     assessments.created_at AS assessment_created_at,
-    REPLACE(LOWER(COALESCE(assessments.subjects, ' ')), '_', ' ') AS assessment_subjects,
+    REPLACE(LOWER(COALESCE(NULLIF(ARRAY_TO_STRING(assessments.subjects, ','), ''), ' ')), '_', ' ') AS assessment_subjects,
     CASE
       WHEN withdrawn_at IS NOT NULL THEN 'withdrawn'
       WHEN declined_at IS NOT NULL THEN 'declined'
@@ -117,7 +117,7 @@ FROM (
       ELSE CAST(COALESCE(application_forms.age_range_min, application_forms.age_range_max) AS STRING)
   END
     AS application_age_range,
-    LOWER( REGEXP_REPLACE(TRIM(application_forms.subjects), r'[^a-zA-Z0-9 ]', '') ) AS application_subjects,
+    LOWER( REGEXP_REPLACE(TRIM(NULLIF(ARRAY_TO_STRING(application_forms.subjects, ','), '')), r'[^a-zA-Z0-9 ]', '') ) AS application_subjects,
     assessments.updated_at AS assessment_updated_at,
     further_information_requests.state AS FI_state,
     further_information_requests.created_at AS FI_created_at,
@@ -126,7 +126,7 @@ FROM (
     further_information_requests.requested_at AS FI_requested_at,
     further_information_requests.reviewed_at AS FI_reviewed_at,
     further_information_requests.review_passed AS FI_review_passed,
-    assessments.subjects AS subjects,
+    NULLIF(ARRAY_TO_STRING(assessments.subjects, ','), '') AS subjects,
     ABS(TIME_DIFF(EXTRACT(TIME
         FROM
           started_at), EXTRACT(TIME
