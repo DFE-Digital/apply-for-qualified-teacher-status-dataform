@@ -32,7 +32,7 @@ dfeAnalyticsDataform({
         minLiveFraction: 0.8,
         maxDeleteFraction: 0.2,
         minSnapshotAgeMinutes: 60,
-        detectionWindowDays: 60
+        detectionWindowDays: 120
     },
     dataSchema: [
         {
