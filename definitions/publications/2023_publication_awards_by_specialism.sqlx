@@ -7,7 +7,7 @@ config {
 WITH
   subject_combination_counts AS (
   SELECT
-    assessments.subjects,
+    ARRAY_TO_STRING(assessments.subjects, ',') AS subjects,
     COUNT(*) AS subject_count
   FROM
     ${ref("application_forms_latest_afqts")} AS application_forms
@@ -23,7 +23,7 @@ WITH
   AND (DATE(submitted_at) BETWEEN '2023-02-01'
     AND '2023-07-31')
 GROUP BY
-  assessments.subjects ),
+  1 ),
   -- This is the list of subjects we have classified as EBacc subjects or not Ebacc subjects.Strictly there is no need for both lists but included to show that subjects have been definitatively included somewhere and not missed off.
   subject_combinations_ebacc_check AS (
 SELECT
