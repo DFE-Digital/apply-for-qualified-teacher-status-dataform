@@ -68,7 +68,7 @@ FROM
 WHERE
   ((state = 'assessment_in_progress' )
     OR ( stage = 'assessment'
-      AND statuses IN ('assessment_in_progress')
+      AND 'assessment_in_progress' IN UNNEST(statuses)
       AND action_required_by = 'assessor'))
   AND assessor_id IS NOT NULL
 GROUP BY
