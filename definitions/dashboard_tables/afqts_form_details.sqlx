@@ -277,7 +277,7 @@ WITH
   subjects_nested AS (
   SELECT
     id AS application_form_id,
-    SPLIT(LOWER(subjects),',') AS application_subjects,
+    SPLIT(LOWER(NULLIF(ARRAY_TO_STRING(subjects, ','), '')), ',') AS application_subjects,
   FROM
     ${ref("application_forms_latest_afqts")} ),
   subjects_as_array AS (
@@ -388,7 +388,7 @@ OFFSET
   application_forms.verifier_id,
   application_forms.stage,
   application_forms.started_with_private_email_for_referee,
-  SPLIT(application_forms.statuses,',') AS `status`,
+  SPLIT(NULLIF(ARRAY_TO_STRING(application_forms.statuses, ','), ''), ',') AS `status`,
   application_forms.subjects_status,
   application_forms.submitted_at,
   academic_days_date.end_academic_year,
@@ -442,8 +442,8 @@ END
     assessments.created_at AS created_at,
     assessments.started_at,
     CASE
-      WHEN assessments.subjects IS NULL THEN NULL
-      ELSE SPLIT( REPLACE(LOWER(assessments.subjects), '_', ' '), ',' )
+      WHEN ARRAY_LENGTH(assessments.subjects) = 0 THEN NULL
+      ELSE SPLIT( REPLACE(LOWER(ARRAY_TO_STRING(assessments.subjects, ',')), '_', ' '), ',' )
   END
     AS subjects,
     (
