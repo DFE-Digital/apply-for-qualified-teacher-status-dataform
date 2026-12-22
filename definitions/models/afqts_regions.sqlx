@@ -50,9 +50,9 @@ END
   ${countries.mapping("country_codes.country_name")} IN ('eea',
     'eu') AS country_eu,
 FROM
-  ${ref("regions_latest_afqts")} AS regions
+  ${ref("regions_latest_afqts_airbyte")} AS regions
 LEFT JOIN
-  ${ref("countries_latest_afqts")} AS countries
+  ${ref("countries_latest_afqts_airbyte")} AS countries
 ON
   regions.country_id = countries.id
 LEFT JOIN
