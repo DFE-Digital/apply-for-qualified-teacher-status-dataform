@@ -14,7 +14,7 @@ config {
         number_of_queries: "The number of queries run from query_source which used data from the table_name table on date.",
         total_mb_processed: "The total number of MB processed by queries run from query_source which used data from the table_name table on date.",
         total_slot_seconds_used: "The total number of slot seconds used by queries run from query_source which used data from the table_name table on date.",
-        total_bytes_billed: "The total number of MB billed by queries run from query_source which used data from the table_name table on date.",
+        total_mb_billed: "The total number of MB billed by queries run from query_source which used data from the table_name table on date.",
         avg_mb_processed: "The per-query average number of MB processed by queries run from query_source which used data from the table_name table on date.",
         avg_slot_seconds_used: "The per-query average number of slot seconds used by queries run from query_source which used data from the table_name table on date.",
         avg_mb_billed: "The per-query average number of MB billed by queries run from query_source which used data from the table_name table on date."

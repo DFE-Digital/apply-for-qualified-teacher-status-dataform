@@ -8,7 +8,6 @@ config {
         reference: "QTS application reference",
         state: "Application state",
         teacher_id: "UID of teacher",
-        region_id: "UID for region",
         submitted_at: "Date application was submitted",
         working_days_between_submitted_and_today: "Working days since application was created",
         spokes: "Application spoke",

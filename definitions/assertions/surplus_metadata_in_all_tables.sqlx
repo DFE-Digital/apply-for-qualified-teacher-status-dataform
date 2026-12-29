@@ -1,0 +1,126 @@
+config {
+    type: "assertion",
+    description: "This assertion checks every table and view in the project for surplus metadata: columns described in the config (columns: {...}) that no longer exist in the built table. If it fires, remove or rename the obsolete entry in that table config. Column names are compared ignoring case, and the common columns shared by every _crm_latest table are not checked.",
+    /* Dataform allows at most 50 dependencies per action, but this assertion must run after every built action. So it depends on BARRIERS empty "barrier" operations instead, and each barrier depends on a batch of up to 50 built actions. This keeps the run order and lets --include-dependents select the assertion when any action changes.
+       The barriers are created here because the config block runs when the file loads, while the js block below runs too late to add new actions. Not every action is loaded yet at that point, so each barrier picks its batch later, inside its query function, where ctx.ref() adds the dependency. */
+    dependencies: (() => {
+        const BATCH = 50;
+        const BARRIERS = 6;
+        const PREFIX = "surplus_metadata_barrier_";
+        const built = () => dataform.actions.filter(a =>
+            a.proto.target &&
+            a.proto.target.name !== "surplus_metadata_in_all_tables" &&
+            !a.proto.target.name.startsWith(PREFIX) && ["table", "view", "incremental", "operation"].includes(a.proto.type));
+        return [...Array(BARRIERS).keys()].map(i => {
+            const name = PREFIX + i;
+            operate(name).queries(ctx => {
+                const all = built();
+                if (all.length > BATCH * BARRIERS) {
+                    throw new Error(`surplus_metadata_in_all_tables: ${all.length} built actions exceed ${BATCH * BARRIERS}. Increase BARRIERS.`);
+                }
+                all.slice(i * BATCH, (i + 1) * BATCH).forEach(a => ctx.ref({
+                    schema: a.proto.target.schema,
+                    name: a.proto.target.name
+                }));
+                return "SELECT 1";
+            });
+            return name;
+        });
+    })()
+}
+
+js {
+    /* 1. Read the column descriptions written in every table config (compile time).
+       2. Read the real columns and tables from BigQuery INFORMATION_SCHEMA (run time).
+       3. Return any described column that has no real column behind it.
+       Any row returned means surplus metadata, and the assertion fails.
+       Column names are compared ignoring case, because BigQuery column names are not case-sensitive.
+       The common columns shared by every _crm_latest table are skipped (see below).
+       The assertion runs after every built action in the project (through the barriers in the config block), so every table is up to date before it runs. */
+
+    // 1. Collect the described columns, grouped by table. Grouping keeps the generated SQL short (BigQuery limits a view to 256K characters). BigQuery drops descriptions for columns that do not exist, so the config is the only place obsolete entries can be found.
+    const byTable = {};
+    dataform.actions.forEach(action => {
+        const target = action.proto.target;
+        const columns = action.proto.actionDescriptor && action.proto.actionDescriptor.columns;
+        /* Only tables, views and incremental tables are built in BigQuery */
+        if (target && columns && ["table", "view", "incremental"].includes(action.proto.type)) {
+            const key = target.schema + "." + target.name;
+            /* Add datasetSuffix and tablePrefix from workflow_settings.yaml (if set) so the names match what is built in BigQuery */
+            byTable[key] = byTable[key] || {
+                schema: target.schema + (dataform.projectConfig.schemaSuffix ? "_" + dataform.projectConfig.schemaSuffix : ""),
+                table: (dataform.projectConfig.tablePrefix ? dataform.projectConfig.tablePrefix + "_" : "") + target.name,
+                fields: []
+            };
+            /* create_crm_latest.js describes these common columns on every _crm_latest table in both spellings (e.g. id and Id), because CRM tables are not consistent in their casing. Some tables (e.g. team, systemuser) also lack some of them. They are skipped here so they are not flagged as surplus. Repos without _crm_latest tables are not affected. */
+            const common = ["id", "createdon", "createdby", "modifiedon", "modifiedby", "ownerid", "statuscode", "statecode"];
+            /* Nested columns have a path such as address.town, matching BigQuery field_path*/
+            columns.forEach(column => {
+                const path = column.path.join(".");
+                if (target.name.endsWith("_crm_latest") && common.includes(path.toLowerCase())) return;
+                byTable[key].fields.push(path);
+            });
+        }
+    });
+    const tables = Object.values(byTable);
+
+    /*  2. Many tables share the same column names (e.g. the dfe-analytics-dataform tables), so writing every name out per table would break the 256K limit. Instead each distinct name is written once in fieldNames, and each table lists its columns as positions in that list, e.g. ("dataform", "events_apply", [0,1,2]). JSON.stringify adds the quotes and escapes special characters. A dummy row is used if nothing is documented so the SQL is never empty.*/
+    const fieldNameList = [...new Set(tables.flatMap(t => t.fields))];
+    const fieldIndex = new Map(fieldNameList.map((f, i) => [f, i]));
+    const fieldNames = fieldNameList.length ? fieldNameList.map(f => JSON.stringify(f)).join(", ") : `""`;
+    const documentedRows = tables.length ?
+        tables.map(t => `(${JSON.stringify(t.schema)}, ${JSON.stringify(t.table)}, [${t.fields.map(f => fieldIndex.get(f)).join(",")}])`).join(",\n      ") :
+        `("", "", [0])`;
+
+    /* 3.queries that read what really exists in BigQuery. INFORMATION_SCHEMA can only be read one dataset at a time, so there is one SELECT per schema, stacked together with UNION ALL.*/
+    const schemas = [...new Set(tables.map(t => t.schema))];
+    // Columns that exist
+    const actualColumns = schemas.length ?
+        schemas.map(s => `SELECT "${s}" AS schema_name, table_name, field_path FROM \`${dataform.projectConfig.defaultDatabase}.${s}.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\``).join("\n  UNION ALL\n  ") :
+        `SELECT "" AS schema_name, "" AS table_name, "" AS field_path`;
+    /* Tables that exist, used to skip tables not built yet (for example on a new dev branch)*/
+    const existingTables = schemas.length ?
+        schemas.map(s => `SELECT "${s}" AS schema_name, table_name FROM \`${dataform.projectConfig.defaultDatabase}.${s}.INFORMATION_SCHEMA.TABLES\``).join("\n  UNION ALL\n  ") :
+        `SELECT "" AS schema_name, "" AS table_name`;
+}
+
+WITH
+  /* Every distinct column name described in the Dataform configs, written once */
+  field_names AS (
+  SELECT
+    ARRAY<STRING>[ ${fieldNames} ] AS names),
+  /* Columns described in the Dataform configs. Each row holds a table and an array of positions in field_names. The second UNNEST splits the array into one row per column, and OFFSET turns each position back into its column name. */
+  documented AS (
+  SELECT
+    documented_table.schema_name,
+    documented_table.table_name,
+    field_names.names[OFFSET(field_index)] AS field_path
+  FROM
+    field_names,
+    UNNEST(ARRAY<STRUCT<schema_name STRING, table_name STRING, fields ARRAY<INT64>>>[ ${documentedRows} ]) AS documented_table,
+    UNNEST(documented_table.fields) AS field_index),
+  /* tables that really exist in BigQuery. Tables not built yet are skipped so they are not flagged by mistake. */
+  built_tables AS ( ${existingTables} ),
+  /* columns that really exist in BigQuery */
+  actual AS ( ${actualColumns} )
+  /* described columns with no matching real column. Column names are compared ignoring case, because BigQuery column names are not case sensitive (e.g. a description for Id applies to a column called id). */
+SELECT
+  documented.schema_name,
+  documented.table_name,
+  documented.field_path AS surplus_metadata_field_path
+FROM
+  documented
+INNER JOIN
+  built_tables
+ON
+  built_tables.schema_name = documented.schema_name
+  AND built_tables.table_name = documented.table_name
+LEFT JOIN
+  actual
+ON
+  actual.schema_name = documented.schema_name
+  AND actual.table_name = documented.table_name
+  AND LOWER(actual.field_path) = LOWER(documented.field_path)
+WHERE
+  actual.field_path IS NULL
+  AND documented.table_name != ""
